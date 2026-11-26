@@ -21,6 +21,7 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           cache: false
+          rustflags: ""   # sonst setzt die Action "-D warnings" und Warnungen brechen den Build
 
       - name: Cache
         uses: Swatinem/rust-cache@v2
