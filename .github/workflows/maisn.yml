@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Liest rust-toolchain.toml automatisch
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          cache: false
+          rustflags: ""   # sonst setzt die Action "-D warnings" und Warnungen brechen den Build
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release -p victory
+
+      - name: Build diagnostics
+        run: cargo build --profile diag -p victory --features diagnostics
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          mkdir -p dist/release dist/diag
+          cp target/release/victory.exe dist/release/
+          cp target/release/victory.pdb dist/release/ 2>/dev/null || true
+          cp target/diag/victory.exe dist/diag/
+          cp target/diag/victory.pdb dist/diag/ 2>/dev/null || true
+          cp victory.example.toml LICENSE README.md dist/
+
+      - name: Upload release build
+        uses: actions/upload-artifact@v4
+        with:
+          name: victory-release-windows-x64
+          path: |
+            dist/release/
+            dist/victory.example.toml
+            dist/LICENSE
+            dist/README.md
+          if-no-files-found: error
+
+      - name: Upload diagnostics build
+        uses: actions/upload-artifact@v4
+        with:
+          name: victory-diag-windows-x64
+          path: |
+            dist/diag/
+            dist/victory.example.toml
+          if-no-files-found: error
+
+      # Optional: Tests (brauchen laut README keine Spieldaten)
+      # - name: Test
+      #   run: cargo test --workspace
